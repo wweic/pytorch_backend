@@ -413,6 +413,77 @@ if(${TRITON_ENABLE_GPU})
 endif() # TRITON_ENABLE_GPU
 
 #
+# Minimal inference executable (optional build)
+#
+option(BUILD_MINIMAL_INFERENCE "Build minimal inference executable" ON)
+
+if(BUILD_MINIMAL_INFERENCE)
+  add_executable(
+    minimal_inference
+    minimal_inference.cpp
+  )
+
+  target_include_directories(
+    minimal_inference
+    PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/src
+  )
+
+  if (${TRITON_PYTORCH_DOCKER_BUILD})
+    target_include_directories(
+      minimal_inference
+      PRIVATE
+        ${CMAKE_CURRENT_BINARY_DIR}/include
+    )
+    add_dependencies(
+      minimal_inference
+      ptlib
+    )
+  else()
+    target_include_directories(
+      minimal_inference
+      PRIVATE
+        ${TRITON_PYTORCH_INCLUDE_PATHS}
+    )
+  endif()
+
+  # Need to link all PyTorch libraries for minimal_inference
+  if (${TRITON_PYTORCH_DOCKER_BUILD})
+    target_link_libraries(
+      minimal_inference
+      PRIVATE
+        ${TRITON_PYTORCH_LDFLAGS}
+        ${TRITON_PYTORCH_LIBS}
+        "${CMAKE_CURRENT_BINARY_DIR}/libtorch_cpu.so"
+        "${CMAKE_CURRENT_BINARY_DIR}/libtorch_cuda.so"
+        "${CMAKE_CURRENT_BINARY_DIR}/libc10.so"
+        "${CMAKE_CURRENT_BINARY_DIR}/libc10_cuda.so"
+    )
+  else()
+    target_link_libraries(
+      minimal_inference
+      PRIVATE
+        ${TRITON_PYTORCH_LDFLAGS}
+        ${TRITON_PYTORCH_LIBS}
+        "-ltorch_cpu"
+        "-ltorch_cuda"
+        "-lc10"
+        "-lc10_cuda"
+    )
+  endif()
+
+  if(${TRITON_ENABLE_GPU})
+    target_link_libraries(
+      minimal_inference
+      PRIVATE
+        CUDA::cudart
+    )
+  endif()
+
+  set_property(TARGET minimal_inference PROPERTY CXX_STANDARD ${TRITON_MIN_CXX_STANDARD})
+endif() # BUILD_MINIMAL_INFERENCE
+
+#
 # Install
 #
 include(GNUInstallDirs)

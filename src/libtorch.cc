@@ -2677,7 +2677,13 @@ TRITONBACKEND_ModelInstanceExecute(
   // this function. If something does go wrong in processing a
   // particular request then we send an error response just for the
   // specific request.
+  auto begin_time = std::chrono::high_resolution_clock::now();
   instance_state->ProcessRequests(requests, request_count);
+  auto end_time = std::chrono::high_resolution_clock::now();
+  auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(
+      end_time - begin_time);
+  std::cerr << "PyTorch Backend ProcessRequests time: " << duration.count()
+            << "ms" << std::endl;
 
   if (model_state->EnabledCacheCleaning()) {
     instance_state->ClearCache();
